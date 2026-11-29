@@ -4,6 +4,8 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:CRoute.App.ViewModels"
+             xmlns:behaviors="clr-namespace:CRoute.App.Behaviors"
+             xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:CariRuteViewModel}">
     <Grid>
@@ -66,7 +68,22 @@
             </ScrollViewer>
 
             <Grid Grid.Column="1">
-                <Border Style="{StaticResource Card}" Background="{StaticResource CreamBrush}"
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Peta rute (Leaflet + OpenStreetMap). Sengaja di luar ScrollViewer:
+                     WebView2 adalah HwndHost dan tidak ter-clip dengan benar di dalam
+                     ScrollViewer WPF. -->
+                <Border Grid.Row="0" Style="{StaticResource Card}" Padding="6" Margin="0,0,0,14"
+                        Visibility="{Binding HasResult, Converter={StaticResource BoolToVisibility}}">
+                    <wv2:WebView2 Height="250" DefaultBackgroundColor="#F7F9E8"
+                                  AutomationProperties.Name="Peta rute"
+                                  behaviors:RouteMapAssistant.Route="{Binding MapRoute}"/>
+                </Border>
+
+                <Border Grid.RowSpan="2" Style="{StaticResource Card}" Background="{StaticResource CreamBrush}"
                         Visibility="{Binding HasResult, Converter={StaticResource InverseBoolToVisibility}}">
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                         <TextBlock Text="🗺️" FontSize="64" HorizontalAlignment="Center" Opacity="0.6"/>
@@ -78,7 +95,7 @@
                     </StackPanel>
                 </Border>
 
-                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
                               Visibility="{Binding HasResult, Converter={StaticResource BoolToVisibility}}">
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
@@ -103,26 +120,35 @@
                                     <DataTemplate DataType="{x:Type vm:ModeComparisonRowViewModel}">
                                         <Grid Margin="0,7">
                                             <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="30"/>
                                                 <ColumnDefinition Width="34"/>
                                                 <ColumnDefinition Width="96"/>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="86"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Text="{Binding Mode.IconName, Converter={StaticResource TransportModeIcon}}"
+                                            <RadioButton Grid.Column="0" GroupName="ChosenMode"
+                                                         AutomationProperties.Name="{Binding Mode.Name}"
+                                                         IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                         VerticalAlignment="Center"
+                                                         ToolTip="Pilih moda ini sebagai perjalanan yang kamu gunakan"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Mode.IconName, Converter={StaticResource TransportModeIcon}}"
                                                        FontSize="18" VerticalAlignment="Center"/>
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <StackPanel Grid.Column="2" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding Mode.Name}" FontWeight="SemiBold"
                                                            Foreground="{StaticResource TextBrush}"/>
                                                 <TextBlock Text="★ terbaik" FontSize="10"
                                                            Foreground="{StaticResource MidGreenBrush}"
                                                            Visibility="{Binding IsBest, Converter={StaticResource BoolToVisibility}}"/>
+                                                <TextBlock Text="{Binding Detail}" FontSize="10"
+                                                           Foreground="{StaticResource MutedBrush}"
+                                                           TextWrapping="Wrap" Margin="0,2,0,0"/>
                                             </StackPanel>
-                                            <ProgressBar Grid.Column="2" Style="{StaticResource SoftProgress}"
+                                            <ProgressBar Grid.Column="3" Style="{StaticResource SoftProgress}"
                                                          Minimum="0" Maximum="100"
                                                          Value="{Binding Percent, Mode=OneWay}"
                                                          Foreground="{Binding Level, Converter={StaticResource EmissionLevelToBrush}}"
                                                          Margin="8,0" VerticalAlignment="Center"/>
-                                            <TextBlock Grid.Column="3"
+                                            <TextBlock Grid.Column="4"
                                                        Text="{Binding Result, Converter={StaticResource EmissionResultFormatter}}"
                                                        HorizontalAlignment="Right" VerticalAlignment="Center"
                                                        FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
@@ -130,6 +156,18 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+
+                            <TextBlock Text="Pilih satu moda yang kamu gunakan, lalu simpan ke riwayat."
+                                       Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,10,0,0"
+                                       Visibility="{Binding ShowSelectionHint, Converter={StaticResource BoolToVisibility}}"/>
+
+                            <TextBlock Text="{Binding SelectedModeText}" FontWeight="SemiBold"
+                                       Foreground="{StaticResource DeepGreenBrush}" Margin="0,10,0,0"
+                                       Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}"/>
+
+                            <TextBlock Text="{Binding TransitStatusText}" Style="{StaticResource Muted}"
+                                       TextWrapping="Wrap" Margin="0,10,0,0"
+                                       Visibility="{Binding HasTransitStatus, Converter={StaticResource BoolToVisibility}}"/>
 
                             <StackPanel Orientation="Horizontal" Margin="0,22,0,0">
                                 <Button Width="210" Command="{Binding SimpanCommand}">
